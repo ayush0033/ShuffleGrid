@@ -1,0 +1,10 @@
+node_modules
+.next
+__pycache__
+.venv
+.env
+*.pyc
+*.tsbuildinfo
+
+.next-recovery-*/
+*.tsbuildinfo
