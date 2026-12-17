@@ -30,12 +30,7 @@ type ShuffleContextValue = {
 const empty: Resources = { workflows: [], apps: [], notifications: [], environments: [], executions: [], stats: null, healthCheck: null, healthStats: [], liveExecutions: [] };
 const Context = createContext<ShuffleContextValue | null>(null);
 
-function cleanBase(value: string) {
-  const parsed = new URL(value.trim());
-  const local = ['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname);
-  if ((!local && parsed.protocol !== 'https:') || !['https:', 'http:'].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error('Use an HTTPS Shuffle instance URL. HTTP is allowed only for localhost.');
-  return parsed.origin;
-}
+const SHUFFLE_BASE_URL = 'https://shuffler.io';
 function rows(value: any, ...keys: string[]): any[] {
   if (Array.isArray(value)) return value;
   for (const key of keys) if (Array.isArray(value?.[key])) return value[key];
@@ -86,11 +81,10 @@ export function ShuffleProvider({ children }: { children: React.ReactNode }) {
     else headers.delete('Org-Id');
     if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
     const endpoint = path.startsWith('/') ? path : `/${path}`;
-    // Do not send Shuffle's optional `truncate` header here. Several hosted regions
-    // do not allow it in browser CORS preflights; workflows are loaded with the
-    // standard endpoint and their full definitions are fetched only when needed.
+    // Omit Shuffle's optional `truncate` header for compatibility with hosted
+    // endpoints; workflows use the standard endpoint and fetch full definitions on demand.
     const apiPath = endpoint.startsWith('/api/v2/') ? endpoint : `/api/v1${endpoint}`;
-    const response = await fetch(`${conn.baseUrl}${apiPath}`, { ...init, headers });
+    const response = await fetch(`/api/shuffle${apiPath}`, { ...init, headers, cache: 'no-store' });
     let data: any;
     try { data = await response.json(); } catch { data = null; }
     if (!response.ok) throw new Error(data?.reason || data?.message || `Shuffle API returned ${response.status} for ${endpoint}.`);
@@ -307,7 +301,7 @@ export function ShuffleProvider({ children }: { children: React.ReactNode }) {
     });
   }, [request,resources]);
 
-  const connect = useCallback(async (rawUrl: string, apiKey: string, orgId?: string) => {
+  const connect = useCallback(async (_rawUrl: string, apiKey: string, orgId?: string) => {
     syncGeneration.current += 1;
     organizationWarnings.current = [];
     setConnection(null); setUserEmail(null); setOrganizations([]); setResources(empty); setErrors({}); setExecutionAuth({}); setExecutionOrgIds({});
@@ -315,7 +309,9 @@ export function ShuffleProvider({ children }: { children: React.ReactNode }) {
     setConnecting(true);
     setSyncProgress({ completed: 0, total: 1, label: 'Validating API key' });
     try {
-      const baseUrl = cleanBase(rawUrl);
+      // Shuffle API requests are proxied through this app's server and always
+      // sent to the global Shuffle Cloud endpoint.
+      const baseUrl = SHUFFLE_BASE_URL;
       const temp: ShuffleConnection = { baseUrl, apiKey, org: null };
       const [orgResponse, identityResponse] = await Promise.all([
         request(temp, '/orgs'),

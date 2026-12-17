@@ -1,7 +1,7 @@
 # Architecture
 
-ShuffleGrid is a Next.js frontend that calls Shuffle directly from the browser. `ShuffleProvider` owns the connection, accessible organization names, execution polling keys, and synced resources in React memory. Client-side requests include `Authorization: Bearer <APIKEY>` and, after organization selection, `Org-Id: <ORGID>`. The app loads the accessible organization list, selects the first by default, and supports switching among the organizations returned by Shuffle.
+ShuffleGrid is a Next.js app whose browser calls a same-origin API route. That route forwards Shuffle API v1 and v2 requests to the fixed upstream `https://shuffler.io`. `ShuffleProvider` owns the connection, accessible organization names, execution polling keys, and synced resources in React memory. Requests include `Authorization: Bearer <APIKEY>` and, after organization selection, `Org-Id: <ORGID>`. The app loads the accessible organization list, selects the first by default, and supports switching among the organizations returned by Shuffle.
 
-There is no ShuffleGrid API, database, Docker, background worker, server session, or credential persistence. A refresh clears the API key and the user reconnects. This keeps setup simple and avoids placing credentials in browser storage, but means the app is for an operator's local browser session rather than a shared hosted service.
+The API proxy is stateless: it forwards each request and does not persist credentials or create a server session. There is no database or background worker. The browser keeps the API key in tab-scoped `sessionStorage` so refresh restores the connection; logging out or ending the tab session clears it.
 
-Shuffle must permit the app's origin via CORS. Use an HTTPS Shuffle URL for a deployed HTTPS app; browsers block insecure HTTP requests from secure pages. Custom on-prem instances also need an allowed CORS origin and a browser-reachable address.
+The browser talks to the app's same-origin proxy, so Shuffle does not need to allow the app's Vercel origin through CORS. The proxy is restricted to `https://shuffler.io` and API v1/v2 paths.
