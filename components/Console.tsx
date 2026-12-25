@@ -19,7 +19,7 @@ const groups: { name:string; links:[string,string,any][] }[] = [
   { name: 'WORKSPACE', links: [['Overview','overview',LayoutDashboard],['Organizations','customers',BriefcaseBusiness]] },
   { name: 'AUTOMATION', links: [['Workflows','automation/shuffle/workflows',Workflow],['Executions','automation/shuffle/executions',Activity],['Apps','apps',Boxes],['Environments','environments',Network],['Notifications','automation/shuffle/notifications',Bell],['Run calculator','automation/calculator',Gauge],['Consumption','automation/consumption',Boxes]] },
   { name: 'OPERATIONS', links: [['Health','health',HeartPulse]] },
-  { name: 'LEARNING', links: [['AI Agent guide','learning',BookOpen]] },
+  { name: 'LEARNING', links: [['Getting started','/learn',BookOpen],['AI Agent guide','learning',BrainCircuit]] },
 ];
 
 export default function Console({ route }: { route: string }) {
@@ -39,7 +39,7 @@ export default function Console({ route }: { route: string }) {
     <aside className="sidebar">
       <Link className="brand sidebar-brand" href="/app/overview"><ShuffleGridBrand size={29}/></Link>
       <div className="org-switch" title={connection?.org?.name || 'No Shuffle organization'}><span className="org-avatar"><Shield size={15}/></span><span className="org-text"><b>{connection?.org?.name || 'No organization'}</b><small>{connection ? 'Shuffle workspace' : 'Connect Shuffle'}</small></span></div>
-      <nav className="sidebar-scroll">{groups.filter(group=>group.name!=='OPERATIONS'||healthAllowed).map(group=><div className="nav-group" key={group.name}><span className="nav-label">{group.name}</span>{group.links.map(([label,path,Icon])=><Link key={path} href={`/app/${path}`} className={`nav-link ${route===path?'selected':''}`}><Icon size={17}/><span>{label}</span></Link>)}</div>)}<div className="nav-group"><span className="nav-label">PREFERENCES</span><Link href="/app/settings" className={`nav-link ${route==='settings'?'selected':''}`}><SunMoon size={17}/><span>Settings</span></Link></div></nav>
+      <nav className="sidebar-scroll">{groups.filter(group=>group.name!=='OPERATIONS'||healthAllowed).map(group=><div className="nav-group" key={group.name}><span className="nav-label">{group.name}</span>{group.links.map(([label,path,Icon])=>{const href=path.startsWith('/')?path:`/app/${path}`;return <Link key={path} href={href} className={`nav-link ${route===path?'selected':''}`}><Icon size={17}/><span>{label}</span></Link>})}</div>)}<div className="nav-group"><span className="nav-label">PREFERENCES</span><Link href="/app/settings" className={`nav-link ${route==='settings'?'selected':''}`}><SunMoon size={17}/><span>Settings</span></Link></div></nav>
       <div className="sidebar-bottom"><div className="sidebar-theme"><span>Appearance</span><ThemeToggle/></div><div className="connection-state"><i className={connection?'online':''}/><span>{connection ? 'Connected to Shuffle' : 'Not connected'}</span></div></div>
     </aside>
     <main className="main-area"><header className="topbar"><div className="crumb"><span>{breadcrumbSection}</span><ChevronRight size={14}/><b>{title}</b></div><div className="top-actions"><OrganizationPicker organizations={organizations} active={connection.org} onSwitch={switchOrganization}/><ThemeToggle/><button className="button-light header-refresh" onClick={()=>void refresh()}><RefreshCw size={14}/> Sync</button><button className="button-light header-logout" onClick={logout} title="Log out and clear this session"><LogOut size={14}/> Log out</button></div></header>
